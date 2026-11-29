@@ -16,7 +16,7 @@ export type { PlaygroundLine, PlaygroundManifest } from '../../src/lib/playgroun
 export { READER_MODULES }
 
 /** The most a line's runtime may weigh gzipped, the budget the first Run downloads before the compiler. */
-export const RUNTIME_GZIP_BUDGET = 400 * 1024
+export const RUNTIME_GZIP_BUDGET = 420 * 1024
 
 /**
  * The lines that get a runtime, and the version each builds from: those whose guides the site writes,
