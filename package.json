@@ -55,7 +55,7 @@
     "mdast-util-to-markdown": "^2.2.4",
     "meo-canvas": "^11.0.1",
     "micromark-extension-gfm": "^3.0.0",
-    "next": "^16.4.6",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "shiki": "^4.6.0"
@@ -65,7 +65,7 @@
     "@fontsource-variable/instrument-sans": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@meonode/compiler": "^0.11.1",
-    "@next/eslint-plugin-next": "^16.4.6",
+    "@next/eslint-plugin-next": "^16.5.3",
     "@playwright/test": "^1.65.1",
     "@sigstore/bundle": "^5.0.1",
     "@sigstore/protobuf-specs": "^0.5.2",
