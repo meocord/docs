@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
-ARG BUN_IMAGE=oven/bun:1.4
-ARG BUN_SLIM_IMAGE=oven/bun:1.4-slim
+ARG BUN_IMAGE=oven/bun:1.5
+ARG BUN_SLIM_IMAGE=oven/bun:1.5-slim
 
 FROM ${BUN_IMAGE} AS deps
 WORKDIR /app
