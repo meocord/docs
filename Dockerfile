@@ -24,6 +24,14 @@ ARG SITE_INDEXABLE=false
 ENV NEXT_TELEMETRY_DISABLED=1 SITE_INDEXABLE=${SITE_INDEXABLE}
 RUN bun run build
 
+# What the e2e suite compares the image's responses with: `--target e2e-files --output .` writes it into a checkout
+FROM scratch AS e2e-files
+COPY --from=builder /app/.search /.search
+COPY --from=builder /app/.playground /.playground
+COPY --from=builder /app/.api-routes.json /
+COPY --from=builder /app/.next/static /.next/static
+COPY --from=builder /app/public /public
+
 FROM ${BUN_SLIM_IMAGE} AS runner
 WORKDIR /app
 

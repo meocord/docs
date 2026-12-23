@@ -22,15 +22,15 @@ bun run serve          # the production build, run as the image runs it, laid ou
 `bun install` also sets up the pre-commit hook in `.husky/`, which runs what CI's Lint job runs: the formatting of the
 staged files as staged, ESLint and `tsc`. Skip it for one commit with `git commit --no-verify`.
 
-| Command                 | Use it to                                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run lint`          | Run ESLint                                                                                                                      |
-| `bun run format:check`  | Check formatting with Prettier (`bun run format` rewrites)                                                                      |
-| `bun run typecheck`     | Typecheck with `tsc`                                                                                                            |
-| `bun run test:coverage` | Run the unit tests under Bun's runtime with coverage; thresholds are enforced in CI                                             |
-| `bun run test:e2e`      | Run the Playwright smoke tests against a production build, on a port derived from the checkout's path (`E2E_PORT` overrides it) |
-| `bun run budget:js`     | After a build, fail if any prerendered page loads more than 220 KB of gzipped JavaScript, and list its chunks                   |
-| `bun run icons`         | Redraw the icons in `public/` and `src/app/favicon.ico`, and commit them                                                        |
+| Command                 | Use it to                                                                                                                                                                           |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run lint`          | Run ESLint                                                                                                                                                                          |
+| `bun run format:check`  | Check formatting with Prettier (`bun run format` rewrites)                                                                                                                          |
+| `bun run typecheck`     | Typecheck with `tsc`                                                                                                                                                                |
+| `bun run test:coverage` | Run the unit tests under Bun's runtime with coverage; thresholds are enforced in CI                                                                                                 |
+| `bun run test:e2e`      | Run the Playwright smoke tests against a production build, on a port derived from the checkout's path (`E2E_PORT` overrides it), or against the image `E2E_IMAGE` names, as CI does |
+| `bun run budget:js`     | After a build, fail if any prerendered page loads more than 220 KB of gzipped JavaScript, and list its chunks                                                                       |
+| `bun run icons`         | Redraw the icons in `public/` and `src/app/favicon.ico`, and commit them                                                                                                            |
 
 ### Measuring page speed
 
