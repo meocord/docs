@@ -32,6 +32,15 @@ COPY --from=builder /app/.api-routes.json /
 COPY --from=builder /app/.next/static /.next/static
 COPY --from=builder /app/public /public
 
+# The server and the proxy as executables, compiled at /app because they find their pages only where they were compiled
+FROM ${BUN_SLIM_IMAGE} AS executables
+WORKDIR /app
+# Without the prerendered pages: gigabytes the compiler has no use for
+COPY --from=builder --exclude=**/*.html --exclude=**/*.rsc --exclude=**/*.meta --exclude=**/*.segments /app/.next/standalone ./
+COPY --from=builder /app/scripts/csp-hash-proxy.mjs /app/scripts/csp-proxy-server.mjs /app/scripts/csp-hash.mjs /app/scripts/process-tree.mjs ./
+COPY --from=builder /app/scripts/compile-standalone.ts /tmp/
+RUN bun /tmp/compile-standalone.ts
+
 FROM ${BUN_SLIM_IMAGE} AS runner
 WORKDIR /app
 
@@ -52,12 +61,13 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     BUILD_VERSION=${BUILD_VERSION} \
     PORT=3000 \
-    UPSTREAM_PORT=3001
+    UPSTREAM_PORT=3001 \
+    CSP_PROXY_CHILD=./docs-server
 
-COPY --from=builder --chown=bun:bun /app/.next/standalone ./
+COPY --from=builder --chown=bun:bun --exclude=**/*.js --exclude=node_modules /app/.next/standalone ./
+COPY --from=executables --chown=bun:bun /app ./
 COPY --from=builder --chown=bun:bun /app/.next/static ./.next/static
 COPY --from=builder --chown=bun:bun /app/public ./public
-COPY --from=builder --chown=bun:bun /app/scripts/csp-hash-proxy.mjs /app/scripts/csp-proxy-server.mjs /app/scripts/csp-hash.mjs /app/scripts/process-tree.mjs ./
 
 USER bun
 EXPOSE 3000
@@ -65,4 +75,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["bun", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 
 # The proxy is PID 1 and supervises Next on UPSTREAM_PORT, bound to loopback.
-CMD ["bun", "csp-hash-proxy.mjs"]
+CMD ["./docs-proxy"]

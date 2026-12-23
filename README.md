@@ -49,8 +49,13 @@ bun run build && bun run test:e2e --grep @performance
 
 Every page is rendered once and served byte-identical to every reader, so it can be cached at the edge:
 
+- The image runs two executables that [`bun compile`](https://bun.com/docs/compiler/aot) makes at the end of its build:
+  `docs-proxy`, the entrypoint, and `docs-server`, Next's standalone server with its pages. `bun run serve` compiles and
+  runs the same two. `scripts/compile-standalone.ts` says what stays on disk beside them, and why. It
+  also changes two lines of Next's that don't work in an executable, and fails on a compiler warning it doesn't expect.
+  One way to read the clock while a page is rendered ahead of time goes unnoticed there: `new someDate.constructor()`.
 - `src/proxy.ts` sets the cache and security headers. Its CSP leaves a marker in `script-src`, which
-  `scripts/csp-hash-proxy.mjs`, the server's entrypoint, fills with the hashes of the inline scripts it sends.
+  `scripts/csp-hash-proxy.mjs`, compiled into `docs-proxy`, fills with the hashes of the inline scripts it sends.
 - `/docs/latest/…` serves the current line under its own URL; `/docs/next/…` redirects to the line in prerelease.
 - Search runs in the browser with [Pagefind](https://pagefind.app). `bun run build` first runs `bun run search:build`,
   which indexes each line's guides, migration guide, changelog and newest API from the committed content, and writes

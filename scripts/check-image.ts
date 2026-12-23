@@ -1,7 +1,7 @@
 /**
- * Runs a built image and checks what only a container shows: that it reports the commit it was built from, that
- * SIGTERM ends it in time, and that it ends when the Next server inside it dies, so a restart policy brings the site
- * back instead of a proxy answering 502s.
+ * Runs a built image and checks what only a container shows: that it reports the commit it was built from, that both
+ * its processes are the compiled executables, that SIGTERM ends it in time, and that it ends when the Next server
+ * inside it dies, so a restart policy brings the site back instead of a proxy answering 502s.
  *
  *   bun scripts/check-image.ts <image> [commit]
  */
@@ -11,6 +11,8 @@ import { $ } from 'bun'
 const STOP_TIMEOUT_MS = 10_000
 /** The code of a process that ended on SIGTERM, once the server and what it held were closed. */
 const TERMINATED = 143
+/** What the entrypoint and the server it starts run. */
+const EXECUTABLES = '/app/docs-proxy, /app/docs-server'
 const READY_TIMEOUT_MS = 60_000
 
 const [image, commit] = process.argv.slice(2)
@@ -55,10 +57,19 @@ const first = await start()
 console.log(`health: ${JSON.stringify(first.health)}`)
 if (commit && first.health.version !== commit)
   await fail(first.container, `Health names ${first.health.version}, not the commit ${commit}.`)
-const running = await Promise.all(
-  ['1', await serverOf(first.container)].map(pid => $`docker exec ${first.container} readlink /proc/${pid}/exe`.text()),
-)
-console.log(`running: ${running.map(file => file.trim()).join(', ')}`)
+const pids = ['1', await serverOf(first.container)]
+const running = (await $`docker exec ${first.container} readlink ${pids.map(pid => `/proc/${pid}/exe`)}`.text())
+  .trim()
+  .replaceAll('\n', ', ')
+console.log(`running: ${running}`)
+if (running !== EXECUTABLES) await fail(first.container, `The image does not run ${EXECUTABLES}.`)
+// Only what Next reads as text stays of the pages: compile-standalone.ts deletes the JavaScript it compiled
+const left =
+  await $`docker exec ${first.container} find /app/.next/server -name ${'*.js'} -not -name ${'*-manifest.js'}`.text()
+if (left) await fail(first.container, `The image still holds JavaScript that was compiled:\n${left}`)
+// Next logs this and goes on, without its guard against a prerender that reads the clock or a random number
+if ((await $`docker logs ${first.container} 2>&1`.text()).includes('Failed to install'))
+  await fail(first.container, "Next could not install one of its guards in the server's executable.")
 await $`docker kill --signal SIGTERM ${first.container}`.quiet()
 const stopped = await ended(first.container)
 if (!stopped) await fail(first.container, 'SIGTERM did not end the container in time.')
