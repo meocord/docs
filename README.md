@@ -10,7 +10,7 @@ they describe, and the API reference is generated from the package published to 
 
 ## Development
 
-Requires [Bun](https://bun.sh) 1.4.
+Requires [Bun](https://bun.sh) 1.5.
 
 ```bash
 bun install

@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 env:
-  BUN_VERSION: 1.4.x
+  BUN_VERSION: 1.5.x
 
 # bash -eo pipefail: a pipeline fails when any command in it fails.
 # A reader that stops early, such as `head` or `grep -q`, fails its writer with SIGPIPE (141).
