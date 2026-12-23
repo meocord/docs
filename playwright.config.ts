@@ -3,6 +3,9 @@ import { e2ePort } from './e2e/port'
 
 const PORT = e2ePort()
 
+/** The image the suite runs against, as CI does; without one, it runs against `bun run serve`. */
+const IMAGE = process.env.E2E_IMAGE
+
 /** The specs of the playground's frame, which every engine runs. */
 const FRAME_SPECS = ['playground-frame.spec.ts', 'playground-start.spec.ts']
 /** Keyboard access that differs by engine: WebKit doesn't focus a scroll container by itself, as Chromium does. */
@@ -28,9 +31,9 @@ export default defineConfig({
     { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testMatch: FRAME_SPECS },
     { name: 'webkit', use: { ...devices['Desktop Safari'] }, testMatch: [...FRAME_SPECS, ...KEYBOARD_SPECS] },
   ],
-  // The production build behind the CSP proxy, on its own ports, stopped when the run ends.
+  // The production build behind the CSP proxy, on its own port, stopped when the run ends.
   webServer: {
-    command: 'bun run serve',
+    command: IMAGE ? `docker run --rm -p ${PORT}:3000 -e SITE_URL ${IMAGE}` : 'bun run serve',
     url: `http://localhost:${PORT}/api/health`,
     // The site's origin is this server's, which the playground frame's policy names
     env: { PORT: String(PORT), UPSTREAM_PORT: String(PORT + 1), SITE_URL: `http://localhost:${PORT}` },

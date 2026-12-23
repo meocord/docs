@@ -65,8 +65,8 @@ describe('the workflows', () => {
     for (const { where, shell } of runSteps) expect(shell, where).toBe('bash')
   })
 
-  it("fail E2E's build step when the build fails, though tee succeeds, and keep its log", () => {
-    const build = stepIn('e2e', step => step.run!.includes('| tee build.log'))
+  it("fail Build's build step when the build fails, though tee succeeds, and keep its log", () => {
+    const build = stepIn('build', step => step.run!.includes('| tee build.log'))
     const cwd = scratch()
     const bin = path.join(cwd, 'bin')
     mkdirSync(bin)
@@ -77,8 +77,8 @@ describe('the workflows', () => {
     expect(readFileSync(path.join(cwd, 'build.log'), 'utf8')).toContain('error: over its budget')
   })
 
-  describe("E2E's meonode compiler check", () => {
-    const check = () => stepIn('e2e', step => step.name === 'Check the meonode compiler ran')
+  describe("Build's meonode compiler check", () => {
+    const check = () => stepIn('build', step => step.name === 'Check the meonode compiler ran')
     // BSD wc pads its count with spaces; GNU wc, on the runner, doesn't
     const reports = (count: number) => new RegExp(`meonode compiler markers in \\.next/server: *${count}$`, 'm')
     const withServer = (contents?: string) => {

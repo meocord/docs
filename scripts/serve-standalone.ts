@@ -1,15 +1,15 @@
 /**
  * Runs the production build locally the way the image runs it: the standalone server behind the
- * CSP hash proxy, under bun, laid out as the Dockerfile lays out /app. The layout is made in a
- * temporary directory outside the checkout, so a file the build's trace leaves out fails here as it
- * fails in the image, rather than resolving from the checkout's own node_modules.
+ * CSP hash proxy, each compiled into an executable, laid out as the Dockerfile lays out /app. The
+ * layout is made in a temporary directory outside the checkout, so a file the build's trace leaves
+ * out fails here as it fails in the image, rather than resolving from the checkout's own node_modules.
  */
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { createLayout } from './lib/mirror'
 
-/** The scripts the Dockerfile copies beside the server: the proxy and the modules it imports. */
+/** The scripts the Dockerfile compiles beside the server: the proxy and the modules it imports. */
 const PROXY_FILES = ['csp-hash-proxy.mjs', 'csp-proxy-server.mjs', 'csp-hash.mjs', 'process-tree.mjs']
 
 const root = process.cwd()
@@ -32,7 +32,18 @@ try {
   process.exit(1)
 }
 
-const proxy = Bun.spawn(['bun', 'csp-hash-proxy.mjs'], { cwd: app, stdio: ['inherit', 'inherit', 'inherit'] })
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => proxy.kill(signal))
-process.exitCode = await proxy.exited
+/** Runs a command in the layout, passing on a signal that stops this script, and returns its exit code. */
+function run(command: string[], env: Record<string, string> = {}) {
+  const child = Bun.spawn(command, {
+    cwd: app,
+    env: { ...process.env, ...env },
+    stdio: ['inherit', 'inherit', 'inherit'],
+  })
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => child.kill(signal))
+  return child.exited
+}
+
+// Compiling deletes the JavaScript it compiled, which in the layout is only a link to the build's own
+const compiled = await run(['bun', path.join(root, 'scripts', 'compile-standalone.ts')])
+process.exitCode = compiled || (await run([path.join(app, 'docs-proxy')], { CSP_PROXY_CHILD: './docs-server' }))
 rmSync(app, { recursive: true, force: true })
