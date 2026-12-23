@@ -169,6 +169,8 @@ export function createProxyServer(upstreamPort, { root = process.cwd() } = {}) {
               }
               const stream = createReadStream(copy.file)
               stream.on('error', error => fail(res, error))
+              // pipe() leaves its source open when the response closes before the end of the file
+              res.on('close', () => stream.destroy())
               stream.pipe(res)
               return
             }

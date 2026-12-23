@@ -1,12 +1,24 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, type ReadStream } from 'node:fs'
 import http from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { brotliCompressSync, gzipSync } from 'node:zlib'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MARKER } from './csp-hash.mjs'
 import { assetPath, createProxyServer, fail, preferredEncoding } from './csp-proxy-server.mjs'
+
+/** Every file the proxy opened to send, so a spec can tell when it is closed again. */
+const opened = vi.hoisted(() => [] as ReadStream[])
+vi.mock('node:fs', async importOriginal => {
+  const fs = await importOriginal<typeof import('node:fs')>()
+  const createReadStream: typeof fs.createReadStream = (...args) => {
+    const stream = fs.createReadStream(...args)
+    opened.push(stream)
+    return stream
+  }
+  return { ...fs, createReadStream }
+})
 
 const servers: http.Server[] = []
 
@@ -17,6 +29,7 @@ async function listen(server: http.Server): Promise<number> {
 }
 
 afterEach(async () => {
+  opened.length = 0
   for (const server of servers.splice(0)) {
     server.closeAllConnections()
     await new Promise(resolve => server.close(resolve))
@@ -322,6 +335,28 @@ describe('compressed copies', () => {
     const missing = await fetchRaw(port, '/_next/static/chunks/missing.js', { 'accept-encoding': 'br' })
     expect(missing.status).toBe(404)
     expect(missing.headers['content-encoding']).toBeUndefined()
+  })
+
+  it('closes the copy it was sending when the response closes early, and keeps serving', async () => {
+    // Larger than the sockets buffer, so the copy is still being read when the client stops
+    const large = Buffer.alloc(32 * 1024 * 1024)
+    const port = await serve({ '.next/static/chunks/a.js': script, '.next/static/chunks/a.js.br': large })
+    const headers = { 'accept-encoding': 'br' }
+    await new Promise<void>(resolve => {
+      const request = http.get({ host: '127.0.0.1', port, path: '/_next/static/chunks/a.js', headers }, response => {
+        response.once('data', () => {
+          request.destroy()
+          resolve()
+        })
+      })
+      request.on('error', () => undefined)
+    })
+
+    expect(opened).toHaveLength(1)
+    // A read stream is closed once its file is
+    await vi.waitFor(() => expect(opened[0].closed).toBe(true))
+    expect(opened[0].bytesRead).toBeLessThan(large.byteLength)
+    expect((await fetchRaw(port, '/_next/static/chunks/a.js', headers)).body.byteLength).toBe(large.byteLength)
   })
 
   it("answers HEAD with the copy's headers and no body", async () => {
